@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrediControl — Gestión de Préstamos y Cobros (COP)</title>
+  <meta name="theme-color" content="#1B365D" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --primary-dark: #1B365D;
+      --primary-med: #2E5B88;
+      --accent-teal: #008080;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --ok-bg: #DCFCE7; --ok-fg: #166534;
+      --warn-bg: #FEF3C7; --warn-fg: #92400E;
+      --bad-bg: #FEE2E2; --bad-fg: #991B1B;
+      --late-bg: #EDE9FE; --late-fg: #5B21B6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 250px;
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      margin-bottom: 6px;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.2px; }
+    .brand small { color: #CBD5E1; font-size: 0.78rem; }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: #E2E8F0;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); }
+    .nav-btn.active { background: var(--accent-teal); color: #fff; font-weight: 600; }
+    .badge {
+      background: rgba(255,255,255,0.18);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+    }
+    .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .mobile-menu-btn {
+      display: none;
+      background: var(--primary-dark);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .content { padding: 18px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .kpi-value { font-size: 1.35rem; font-weight: 700; color: var(--primary-dark); margin-top: 4px; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
+    .btn-teal { background: var(--accent-teal); color: #fff; border-color: var(--accent-teal); }
+    .btn-danger { background: #DC2626; color: #fff; border-color: #DC2626; }
+    .btn-sm { padding: 5px 9px; font-size: 0.8rem; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #E2E8F0; text-align: left; white-space: nowrap; }
+    th { background: #F8FAFC; color: var(--primary-dark); font-weight: 700; }
+    .pill { padding: 3px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; display: inline-block; }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .pill-bad { background: var(--bad-bg); color: var(--bad-fg); }
+    .pill-late { background: var(--late-bg); color: var(--late-fg); }
+    .client-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .client-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fff; }
+    .loan-sublist { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 10px; display: grid; gap: 8px; }
+    .loan-row {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 760px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      border: 1px solid var(--border);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; color: var(--primary-dark); }
+    .alert { padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 10px; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .alert-bad { background: var(--bad-bg); color: var(--bad-fg); }
+    .alert-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .fab-quick {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 35;
+      border-radius: 999px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 24px rgba(27,54,93,0.28);
+    }
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--primary-dark);
+      color: #fff;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-overlay.open { display: flex; }
+    .pin-card { background: #fff; color: var(--text); border-radius: 14px; padding: 24px; max-width: 360px; width: 100%; text-align: center; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    canvas.voucher-canvas { max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--border); }
+    @media (max-width: 860px) {
+      .sidebar {
+        position: fixed;
+        left: -270px;
+        transition: left 0.2s ease;
+        z-index: 80;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+    }
+  </style>
+</head>
+<body>
+  <div id="pinOverlay" class="pin-overlay">
+    <div class="pin-card">
+      <h3 style="margin-top:0;color:var(--primary-dark)">🔒 CrediControl Bloqueado</h3>
+      <p style="font-size:0.88rem;color:var(--muted)">Ingresa tu PIN de acceso local.</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="text-align:center;font-size:1.2rem;margin-bottom:10px" />
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="unlockPin()">Desbloquear</button>
+      <div id="pinError" style="color:#DC2626;font-size:0.82rem;margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <h1>CrediControl</h1>
+        <small>Cartera, cobros y vouchers COP</small>
+      </div>
+      <button class="nav-btn active" data-view="dashboard">📊 Dashboard</button>
+      <button class="nav-btn" data-view="agenda">📅 Agenda de Cobros <span id="navAgendaBadge" class="badge">0</span></button>
+      <button class="nav-btn" data-view="clients">👥 Clientes y Créditos <span id="navClientsBadge" class="badge">0</span></button>
+      <button class="nav-btn" data-view="schedule">📑 Planilla Amortización</button>
+      <button class="nav-btn" data-view="payments">💳 Pagos y Mensajes</button>
+      <button class="nav-btn" data-view="blacklist">⛔ Lista Negra <span id="navBlackBadge" class="badge">0</span></button>
+      <button class="nav-btn" data-view="cash">🧾 Caja y Gastos</button>
+      <button class="nav-btn" data-view="liquidity">💰 Cartera Disponible</button>
+      <button class="nav-btn" data-view="calculator">🧮 Calculadora</button>
+      <button class="nav-btn" data-view="settings">⚙️ Respaldo y PWA</button>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div>
+            <strong id="topbarTitle">Dashboard</strong>
+            <div id="backupReminder" style="font-size:0.78rem;color:var(--warn-fg)"></div>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-teal btn-sm" onclick="openQuickPayModal()">⚡ Pago Rápido</button>
+          <button class="btn btn-primary btn-sm" onclick="openNewLoanModal()">+ Nuevo Crédito</button>
+        </div>
+      </header>
+
+      <main class="content">
+        
+        <section id="view-dashboard" class="view active">
+          <div id="dashKpis" class="grid-kpis"></div>
+          <div class="charts-grid">
+            <div class="card"><canvas id="chartPortfolio" height="190"></canvas></div>
+            <div class="card"><canvas id="chartStatus" height="190"></canvas></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">Resumen de Cartera por Crédito</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Código</th><th>Cliente</th><th>Capital</th><th>Modalidad</th>
+                    <th>Cuota</th><th>Recaudado</th><th>Saldo est.</th><th>Estado</th><th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="dashTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        
+        <section id="view-agenda" class="view">
+          <div class="card">
+            <div class="row-actions" style="justify-content:space-between">
+              <h3 style="margin:0">Agenda de Cobros (Vencidos, Tolerancia y Próximos 3 días)</h3>
+              <button class="btn btn-teal btn-sm" onclick="openQuickPayModal()">⚡ Registrar Abono</button>
+            </div>
+            <div class="table-wrap" style="margin-top:10px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Prioridad</th><th>Cliente</th><th>Crédito</th><th>Cuota</th>
+                    <th>Vence</th><th>Pendiente</th><th>Mora est.</th><th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="agendaBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        
+        <section id="view-clients" class="view">
+          <div class="card">
+            <div class="row-actions" style="justify-content:space-between">
+              <input id="clientSearch" placeholder="Buscar cliente por nombre, cédula o teléfono..." oninput="renderClients()" style="max-width:420px" />
+              <div class="row-actions">
+                <button class="btn btn-primary" onclick="openNewLoanModal()">+ Nuevo Crédito / Cliente</button>
+              </div>
+            </div>
+          </div>
+          <div id="clientsGrid" class="client-cards"></div>
+        </section>
+
+        
+        <section id="view-schedule" class="view">
+          <div class="card">
+            <div class="form-grid">
+              <div>
+                <label>Cliente</label>
+                <select id="schedClientSelect" onchange="onSchedClientChange()"></select>
+              </div>
+              <div>
+                <label>Crédito del cliente</label>
+                <select id="schedLoanSelect" onchange="renderSchedule()"></select>
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-sm" onclick="editCurrentScheduleLoan()">✏️ Editar crédito</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCurrentScheduleLoan()">🗑️ Eliminar</button>
+                <button class="btn btn-teal btn-sm" onclick="openRefinanceModal()">🔄 Refinanciar</button>
+              </div>
+            </div>
+            <div id="schedSummary" style="margin-top:12px"></div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Cuota</th><th>Fecha pactada</th><th>Capital</th><th>Interés</th>
+                    <th>Cuota total</th><th>Pagado</th><th>Saldo cuota</th><th>Mora</th>
+                    <th>Estado</th><th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="scheduleBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        
+        <section id="view-payments" class="view">
+          <div class="card">
+            <div class="row-actions" style="justify-content:space-between">
+              <h3 style="margin:0">Historial de Pagos y Folios</h3>
+              <button class="btn btn-teal btn-sm" onclick="openQuickPayModal()">⚡ Nuevo Pago</button>
+            </div>
+            <div class="table-wrap" style="margin-top:10px">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Folio</th><th>Fecha</th><th>Cliente</th><th>Crédito</th>
+                    <th>Cuota</th><th>Monto</th><th>Medio</th><th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="paymentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">Historial de Mensajes / Recordatorios</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fecha</th><th>Cliente</th><th>Tipo</th><th>Detalle</th><th>Acción</th></tr>
+                </thead>
+                <tbody id="messagesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        
+        <section id="view-blacklist" class="view">
+          <div class="card">
+            <h3 style="margin-top:0">Agregar a Lista Negra / Seguimiento</h3>
+            <div class="form-grid">
+              <div>
+                <label>Cliente existente (opcional)</label>
+                <select id="blClientSelect" onchange="fillBlacklistFromClient()"></select>
+              </div>
+              <div><label>Nombre</label><input id="blName" /></div>
+              <div><label>Cédula / ID</label><input id="blDoc" /></div>
+              <div><label>Teléfono</label><input id="blPhone" /></div>
+              <div>
+                <label>Nivel de riesgo</label>
+                <select id="blRisk">
+                  <option>Crítico</option><option>Alto</option>
+                  <option>En seguimiento</option><option>Rehabilitado</option>
+                </select>
+              </div>
+              <div><label>Comentario / Motivo</label><input id="blNote" placeholder="Ej. Incumplimiento reiterado..." /></div>
+            </div>
+            <div style="margin-top:10px">
+              <button class="btn btn-danger" onclick="saveBlacklistEntry()">Guardar en Lista Negra</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Riesgo</th><th>Comentario</th><th>Acciones</th></tr>
+                </thead>
+                <tbody id="blacklistBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        
+        <section id="view-cash" class="view">
+          <div class="card">
+            <h3 style="margin-top:0">Registrar Gasto Operativo</h3>
+            <div class="form-grid">
+              <div><label>Fecha</label><input id="expDate" type="date" /></div>
+              <div><label>Categoría</label><input id="expCat" placeholder="Transporte, papelería, cobro..." /></div>
+              <div><label>Monto (COP)</label><input id="expAmount" type="number" step="any" min="0" /></div>
+              <div><label>Nota</label><input id="expNote" /></div>
+            </div>
+            <div style="margin-top:10px">
+              <button class="btn btn-primary" onclick="addExpense()">Agregar Gasto</button>
+            </div>
+          </div>
+          <div class="card">
+            <div id="cashSummary" class="grid-kpis"></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Fecha</th><th>Categoría</th><th>Nota</th><th>Monto</th><th>Acción</th></tr></thead>
+                <tbody id="expensesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        
+        <section id="view-liquidity" class="view">
+          <div class="card">
+            <h3 style="margin-top:0">Cartera Disponible por Mes</h3>
+            <div class="form-grid">
+              <div><label>Mes (YYYY-MM)</label><input id="liqMonth" type="month" onchange="renderLiquidity()" /></div>
+              <div><label>Capital base / fondeo (COP)</label><input id="liqBase" type="number" step="any" min="0" onchange="saveLiquidityConfig()" /></div>
+              <div><label>Reserva mínima (COP)</label><input id="liqReserve" type="number" step="any" min="0" onchange="saveLiquidityConfig()" /></div>
+            </div>
+            <div id="liqKpis" class="grid-kpis" style="margin-top:12px"></div>
+          </div>
+          <div class="card"><canvas id="chartLiquidity" height="170"></canvas></div>
+        </section>
+
+        
+        <section id="view-calculator" class="view">
+          <div class="card">
+            <h3 style="margin-top:0">Calculadora y Viabilidad de Préstamo</h3>
+            <div class="form-grid">
+              <div><label>Capital (COP)</label><input id="calcCapital" type="number" step="any" min="0" value="2000000" oninput="renderCalculator()" /></div>
+              <div><label>Tasa mensual (%)</label><input id="calcRate" type="number" step="any" min="0" value="5" oninput="renderCalculator()" /></div>
+              <div><label>Cuotas</label><input id="calcTerm" type="number" step="any" min="1" value="12" oninput="renderCalculator()" /></div>
+              <div>
+                <label>Modalidad</label>
+                <select id="ca
