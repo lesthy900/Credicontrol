@@ -23,7 +23,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          accept-android-sdk-license: true
+          accept-android-sdk-licenses: true
 
       - name: Generate Gradle Wrapper if missing
         working-directory: android
