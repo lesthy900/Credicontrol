@@ -29,6 +29,7 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           cmdline-tools-version: "latest"
+          accept-android-sdk-licenses: true
 
       - name: Generate Gradle wrapper if missing
         working-directory: android
