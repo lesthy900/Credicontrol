@@ -2,6 +2,11 @@ name: Build CrediControl APK
 
 on:
   workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to build'
+        default: 'principal'
+        required: false
   push:
     branches:
       - principal
@@ -23,9 +28,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-         cmdline-tools-version:"latest"
+          cmdline-tools-version: "latest"
 
-      - name: Generate Gradle Wrapper if missing
+      - name: Generate Gradle wrapper if missing
         working-directory: android
         run: |
           if [ ! -f gradlew ]; then
