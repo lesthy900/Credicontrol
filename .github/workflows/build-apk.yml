@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - principal
 
 jobs:
   build:
@@ -22,6 +22,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-sdk-license: true
 
       - name: Generate Gradle Wrapper if missing
         working-directory: android
